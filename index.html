@@ -376,11 +376,13 @@ document.addEventListener('visibilitychange',()=>draw());
 <div id="auth" hidden style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:2rem">
 <form id="af" style="max-width:26rem;margin:auto">
 <h2>Your Grind account</h2>
-<p>Log in, or create an account, to keep your progress on every device.</p>
+<p>Create your account to keep your progress on every device.</p>
+<div id="newf"><input id="nu" maxlength="20" placeholder="Username (grind)" aria-label="Username" style="width:100%;margin:.4rem 0">
+<input id="nt" maxlength="16" placeholder="User tag (@grind)" aria-label="User tag" autocapitalize="none" style="width:100%;margin:.4rem 0"></div>
 <input id="em" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required style="width:100%;margin:.4rem 0">
 <input id="pw" type="password" placeholder="Password (8 or more characters)" aria-label="Password" minlength="8" required style="width:100%;margin:.4rem 0">
-<button class="go" value="in" style="width:100%;margin:.4rem 0">Log in</button>
-<button value="up" style="width:100%">Create account</button>
+<button class="go" id="asub" style="width:100%;margin:.4rem 0">Create account</button>
+<button type="button" id="swap" style="width:100%">I already have an account</button>
 <p id="amsg" role="alert"></p>
 </form>
 </div>
@@ -425,13 +427,19 @@ async function cloud(){
 }
 $('af').onsubmit=async e=>{
   e.preventDefault();
-  const up=e.submitter&&e.submitter.value==='up';$('amsg').textContent='One moment…';
+  $('amsg').textContent='One moment…';
+  const name=$('nu').value.trim(),tag=$('nt').value.trim().replace(/^@/,'').toLowerCase();
+  if(up){
+    if(!name||!/^[a-z0-9_]{3,15}$/.test(tag)){$('amsg').textContent='Add a username, and a tag of 3 to 15 letters, numbers or underscores.';return}
+    if(!await claim(tag)){$('amsg').textContent=$('tagmsg').textContent;return}
+    s.pre={name,tag};save();
+  }
   try{
     const r=await post(up?'signup':'token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value}),a=await r.json();
     if(!r.ok){$('amsg').textContent=a.msg||a.error_description||'That didn’t work. Check your details.';return}
     if(!a.access_token){$('amsg').textContent='Check your email to confirm the account, then log in.';return}
-    if(localStorage.getItem('grindowner')&&localStorage.getItem('grindowner')!==a.user.id){localStorage.removeItem('grind2');keep(a);localStorage.setItem('grindowner',a.user.id);localStorage.removeItem('grindrev');location.reload();return}
-    keep(a);localStorage.setItem('grindowner',a.user.id);$('auth').hidden=true;$('pw').value='';$('amsg').textContent='';cloud();
+    if(localStorage.getItem('grindowner')&&localStorage.getItem('grindowner')!==a.user.id){localStorage.removeItem('grind2');if(up)localStorage.setItem('grind2',JSON.stringify({pre:s.pre,claimed:tag}));keep(a);localStorage.setItem('grindowner',a.user.id);localStorage.removeItem('grindrev');location.reload();return}
+    keep(a);localStorage.setItem('grindowner',a.user.id);$('auth').hidden=true;$('pw').value='';$('amsg').textContent='';fill();cloud();
   }catch(e){$('amsg').textContent='Connect to the internet and try again.'}
 };
 $('out').onclick=async()=>{
@@ -439,6 +447,16 @@ $('out').onclick=async()=>{
   ['grindauth','grind2','grindrev','grindsynced','grindowner'].forEach(k=>localStorage.removeItem(k));
   auth=null;s.me=null;location.reload();
 };
+let up=true;
+$('swap').onclick=()=>{up=!up;$('newf').hidden=!up;$('asub').textContent=up?'Create account':'Log in';$('swap').textContent=up?'I already have an account':'Create a new account';$('amsg').textContent=''};
+// name and tag come from the account page, so the goals page doesn't ask again
+function fill(){
+  const p=s.me||s.pre;if(!p||!p.tag)return;
+  $('user').value=p.name;$('utag').value='@'+p.tag;
+  [$('user').parentElement,$('utag').parentElement,$('tagmsg')].forEach(x=>x.hidden=!s.me);
+}
+if(s.me){$('nu').value=s.me.name;$('nt').value=s.me.tag?'@'+s.me.tag:''}
+fill();$('edit').addEventListener('click',fill);$('pedit').addEventListener('click',fill);
 $('auth').hidden=!!auth;
 if(auth)$('who').textContent='Logged in as '+auth.email;
 cloud();setInterval(cloud,15000);
