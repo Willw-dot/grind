@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grind</title>
+<meta name="claude:search" content="A free habit tracker and focus timer for phones. Tick off daily habits and workouts to earn XP, climb ranks and keep a streak. Gamified self-improvement app with dark and light looks.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Fraunces:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f1f4f1;--card:#fff;--ink:#132a22;--mute:#52685f;--acc:#14573f;--on:#fff;--line:#d5ded8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1f1a;--card:#19302a;--ink:#f1f5ee;--mute:#a9bdb3;--acc:#e3c27a;--on:#16241d;--line:#2d4a40}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1f1a;--card:#19302a;--ink:#f1f5ee;--mute:#a9bdb3;--acc:#e3c27a;--on:#16241d;--line:#2d4a40}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'DM Sans',system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem 1.25rem 7rem}
+h1,h2,#streak{font-family:Fraunces,Georgia,serif}
+.rank{font-size:2.2rem;margin:0;overflow-wrap:anywhere}
+h2{font-size:1.4rem;margin:1.5rem 0 .8rem}
+p{color:var(--mute);margin:.5rem 0}
+progress{width:100%;height:.6rem;accent-color:var(--acc)}
+button,input,select{font:inherit;min-height:3.5rem;border:1px solid var(--line);border-radius:1rem;padding:.8rem 1rem;background:var(--card);color:var(--ink);max-width:100%}
+.row{display:flex;gap:.6rem;margin-bottom:.8rem}
+.row input,.habit{flex:1;min-width:0}
+.habit{text-align:left;min-height:4.5rem;overflow-wrap:anywhere}
+.done,.go{background:var(--acc);color:var(--on);font-weight:700;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:1.2rem;text-align:center;margin:1rem 0}
+#plant{line-height:1.3}
+#streak{font-size:1.4rem;color:var(--ink)}
+#foe{font-size:2.5rem}
+#time{font-size:4rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.row .go{flex:1}
+[hidden]{display:none!important}
+#join label{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.6rem 0}
+#join label:has([type=checkbox]){background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;min-height:4rem}
+#join label:has(:checked){border:2px solid var(--acc)}
+#join [type=checkbox]{width:1.8rem;height:1.8rem;min-height:0;accent-color:var(--acc)}
+#join [type=text],#join select,#join>button{width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:.4rem;padding:.6rem .6rem calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0}
+nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:700}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:1rem;padding:2rem;text-align:center;overflow:auto}
+#lockicon{font-size:4rem}#lockleft{font-size:4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.av{position:relative;flex:none;width:3.5rem;height:3.5rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.8rem;padding:0;color:#000}
+.av i{position:absolute;top:-.25em;right:-.15em;font-style:normal;font-size:.55em}
+#big{width:8rem;height:8rem;font-size:4.5rem}
+.pick{display:flex;flex-wrap:wrap;gap:.5rem}.pick button{width:3.5rem;padding:0;font-size:1.6rem}.pick [aria-pressed=true]{border:3px solid var(--acc)}
+#t-board .row{flex-direction:column}#t-board .row>*{width:100%;flex:none}
+.pl{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;margin:.4rem 0;border:1px solid var(--line);border-radius:1rem;background:var(--card);overflow-wrap:anywhere}
+.pl b{margin-left:auto;white-space:nowrap}.pl.up{border-left:.5rem solid #2e9e5b}.pl.down{border-left:.5rem solid #d0483e}.pl.you{border:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<form id="join" hidden>
+<h1 class="rank">Create your player</h1>
+<label>Username <input type="text" id="user" maxlength="20" placeholder="grind" required></label>
+<label>User tag <input type="text" id="utag" maxlength="16" placeholder="@grind" autocapitalize="none" required></label>
+<p id="tagmsg" role="alert">Tags use 3 to 15 letters, numbers or underscores.</p>
+<label>Fitness right now <select id="fit"><option value="0">Just starting</option><option value="6">Exercise sometimes</option><option value="12">Exercise often</option></select></label>
+<p>What do you want to work on?</p>
+<label><input type="checkbox" name="goal" value="move">Walking</label>
+<label><input type="checkbox" name="goal" value="strength">Strength (squats and push-ups)</label>
+<label><input type="checkbox" name="goal" value="read" checked>Reading</label>
+<label><input type="checkbox" name="goal" value="focus" checked>Focus</label>
+<label><input type="checkbox" name="goal" value="money">Money</label>
+<label><input type="checkbox" name="goal" value="study">Study or learning a skill</label>
+<label><input type="checkbox" name="goal" value="sleep">Better sleep</label>
+<label><input type="checkbox" name="goal" value="home">Tidy home</label>
+<label><input type="checkbox" name="goal" value="calm">Calm and wellbeing</label>
+<label><input type="checkbox" name="goal" value="social">Friends and family</label>
+<label><input type="checkbox" name="goal" value="water">Drinking water</label>
+<p>Start with two or three so each day stays manageable.</p>
+<label>Phone lock mode <select id="lockset"><option value="some">On for no-phone tasks</option><option value="all">On for all tasks that don’t need the phone</option><option value="off">Off</option></select></label>
+<label>Streak plant (just for fun) <select id="kind"><option value="🌻">🌻 Sunflower</option><option value="🌹">🌹 Rose</option><option value="🌵">🌵 Cactus</option><option value="🌳">🌳 Oak tree</option><option value="🌸">🌸 Cherry blossom</option><option value="🍓">🍓 Strawberries</option></select></label>
+<button class="go">Start playing</button>
+</form>
+<div id="game" hidden>
+<div class="row" style="align-items:center;justify-content:space-between"><h1 class="rank">Grind</h1><button id="me" class="av" aria-label="Profile"></button></div>
+<p id="stats"></p>
+<progress id="bar" max="100" aria-label="Progress to next rank"></progress>
+<section id="t-quests">
+<button id="lg" class="go" style="width:100%">🏆 Leagues</button>
+<div class="card">
+<div id="plant" aria-hidden="true"></div>
+<p id="streak"></p>
+<p id="grow"></p>
+</div>
+<div class="card">
+<div id="foe" aria-hidden="true"></div>
+<p id="fight" aria-live="polite"></p>
+<progress id="hp" aria-label="Monster health"></progress>
+</div>
+<h2>Today’s quests</h2>
+<p id="msg" role="status">Take a photo as proof to claim each reward. Focus quests are proved by finishing the timer.</p>
+<div id="list"></div>
+<button id="easy">Too hard? Make quests easier</button>
+<h2>Your own side quests</h2>
+<div id="side"></div>
+<form class="row" id="add"><input id="name" placeholder="New side quest" aria-label="New side quest" maxlength="50" required><button class="go">Add</button></form>
+
+</section>
+<section id="t-focus" hidden>
+<h2>Focus timer</h2>
+<div id="time">25:00</div>
+<div class="row"><input id="mins" type="number" min="1" max="180" value="25" aria-label="Minutes"><button class="go" id="start">Start focus</button></div>
+<p>Finish a timer at least as long as your focus quest to claim it.</p>
+</section>
+<section id="t-rewards" hidden>
+<h2>Rewards</h2>
+<p id="next"></p>
+<label>Your flair <select id="flair"></select></label>
+<p id="potions"></p>
+<button id="drink">Drink XP doubling potion</button>
+<p><button id="edit">Change my sign-up answers</button></p>
+</section>
+<div id="lock" role="dialog" aria-modal="true" aria-label="Lock mode" hidden>
+<div id="lockicon" aria-hidden="true">🔒</div><h2 id="locktask"></h2><div id="lockleft"></div>
+<p>Stay on this screen. Bailing out or leaving the app early costs XP.</p>
+<button class="go" id="claim" hidden></button><button id="quit">Give up</button></div>
+<section id="t-board" hidden>
+<button id="back">‹ Back</button>
+<h2 id="lname">Your league</h2>
+<p id="bmsg" role="status"></p>
+<p id="zones"></p>
+<div id="board"></div>
+</section>
+<section id="t-profile" hidden>
+<div class="card"><div id="big" class="av"></div><h2 id="pname"></h2><p id="ptag"></p></div>
+<h2>Create your avatar</h2>
+<div id="picks"></div>
+<button id="pedit">Change my sign-up answers</button>
+</section>
+<nav><button data-tab="quests" aria-current="page">Quests</button><button data-tab="focus">Focus</button><button data-tab="rewards">Rewards</button></nav>
+<input type="file" id="proof" accept="image/*" capture="environment" hidden>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toDateString()};
+if(!window.Android)window.Android={pin(){},unpin(){},old(){return ''}};
+try{if(!localStorage.getItem('grind2')&&Android.old&&Android.old())localStorage.setItem('grind2',Android.old())}catch(e){}
+let s={habits:[],done:{},wins:{},xp:0,end:0,len:0,ease:0,me:null,flair:'',used:0,boost:'',seen:[]};
+try{const old=JSON.parse(localStorage.getItem('grind'))||{};Object.assign(s,JSON.parse(localStorage.getItem('grind2'))||{xp:old.xp||0})}catch(e){}
+const save=()=>{try{localStorage.setItem('grind2',JSON.stringify(s))}catch(e){}};
+const ranks=['Rookie','Starter','Grinder','Disciplined','Elite','Legend'];
+const flairs=['🌱','⚡','🔥','🛡️','⚔️','🦊','🐺','🦅','💎','👑','🐉','🌟'];
+const level=()=>1+Math.floor(s.xp/100);
+const foes=[['🐌','Snooze Snail'],['🦥','Sloth'],['👻','Doubt Ghost'],['🧟','Scroll Zombie'],['👹','Excuse Ogre'],['🐉','Procrastination Dragon']];
+// stage rises by one for each day you beat the monster, so missed days never make it harder
+const stage=()=>Math.max(0,Math.min(29,Object.keys(s.wins).filter(d=>d!==day()).length-s.ease));
+function quests(){
+  const n=stage(),m=n+(+s.me.fit),g=s.me.goals,q=[];
+  if(g.includes('move'))q.push(['walk','Walk for '+(5+m)+' minutes']);
+  if(g.includes('strength'))q.push(['squat',(5+Math.floor(m/2))+' squats'],['push',(3+Math.floor(m/3))+(m<10?' wall':m<20?' knee':'')+' push-ups']);
+  if(g.includes('read'))q.push(['read','Read '+(2+Math.floor(n/3))+' pages']);
+  if(g.includes('focus'))q.push(['focus','Focus with no phone for '+(10+n)+' minutes']);
+  const step=Math.floor(n/5);
+  if(g.includes('money'))q.push(['money',['Write down everything you spent today','Skip one thing you don’t need to buy','Check your balance and upcoming bills','List your subscriptions and cancel any you don’t use','Plan next week’s spending','Set a savings goal and put aside what you can afford'][step]+' (hide account details in photos)']);
+  if(g.includes('study'))q.push(['study','Study or practise a skill for '+(10+n)+' minutes']);
+  if(g.includes('sleep'))q.push(['sleep','Put your phone away '+Math.min(60,15+n*2)+' minutes before bed']);
+  if(g.includes('home'))q.push(['home','Tidy for '+(5+Math.floor(n/2))+' minutes']);
+  if(g.includes('calm'))q.push(['calm','Take '+(3+Math.floor(n/3))+' quiet minutes to breathe or write']);
+  if(g.includes('social'))q.push(['social',['Message a friend or family member','Call someone you care about','Plan a meet-up with someone'][Math.min(2,Math.floor(n/10))]]);
+  if(g.includes('water'))q.push(['water','Drink a glass of water with a meal']);
+  return q;
+}
+function reward(k,pts){
+  const t=s.done[day()]||[];if(t.includes(k))return;
+  const before=level();
+  s.done[day()]=[...t,k];
+  const got=pts*(s.boost===day()?2:1);s.xp+=got;
+  if(quests().every(q=>s.done[day()].includes(q[0])))s.wins[day()]=1;
+  $('msg').textContent='+'+got+' XP'+(level()>before?'. Level '+level()+'! New reward unlocked below.':'');
+  navigator.vibrate&&navigator.vibrate(80);save();draw();sync();
+}
+let pending,model,checking;
+const needs={read:['book'],study:['book','laptop','keyboard'],water:['cup','bottle','wine glass'],sleep:['bed']};
+const js=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
+async function verify(f,[k,pts],id){
+  if(checking)return;
+  const want=needs[k];let note='';
+  if(want){
+    checking=true;$('msg').textContent='Checking your photo…';
+    try{
+      if(!model){
+        await js('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+        await js('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+        model=await cocoSsd.load();
+      }
+      const img=await createImageBitmap(f,{resizeWidth:640});
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);
+      const seen=await model.detect(c,20,0.4);
+      checking=false;
+      if(!seen.some(x=>want.includes(x.class))){$('msg').textContent='I couldn’t see a '+want.join(' or ')+' in that photo. Try again with it clearly in view.';return}
+    }catch(e){checking=false;note=' The photo check couldn’t run, so this one wasn’t checked.'}
+  }
+  s.seen.push(id);reward(k,pts);$('msg').textContent+=note;save();
+}
+$('proof').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!pending)return;
+  const id=f.size+'-'+f.lastModified;
+  if(s.seen.includes(id))$('msg').textContent='That photo has been used already. Take a new one.';
+  
+  else verify(f,pending,id);
+};
+const confirm_=f=>f.type.startsWith('image/');
+function item(k,label,pts){
+  const b=document.createElement('button'),on=(s.done[day()]||[]).includes(k);
+  b.className='habit'+(on?' done':'');b.textContent=(on?'✓ ':k==='focus'?'⏱️ ':'📷 ')+label+' (+'+pts+' XP)';
+  b.disabled=on;
+  b.onclick=()=>{
+    const mode=s.me.lock||'some';
+    if(mode!=='off'&&(['focus','study','calm','sleep'].includes(k)||(mode==='all'&&k!=='money'&&k!=='social'))){startLock(k,label,pts);return}
+    if(k==='focus'){$('mins').value=10+stage();tick();show('focus');$('msg').textContent='Press Start focus. Finishing it claims the quest.';return}
+    pending=[k,pts];$('proof').click();
+  };
+  return b;
+}
+const leagues=['Bronze','Silver','Gold','Platinum','Diamond','Legend'];
+function board(){
+  const d=s.table;if(!d||d.me!==s.me.tag)return;
+  const n=d.rows.length;
+  $('lname').textContent=leagues[d.league]+' league';
+  $('zones').textContent=(d.promote?'Top '+d.promote+' move up. ':'This is the highest league. ')+(d.relegate?'Bottom '+d.relegate+' move down once there are 10 or more players.':'Nobody moves down from here.')+' Leagues reset on Mondays (UTC).';
+  $('board').replaceChildren(...d.rows.map((r,i)=>{
+    const row=document.createElement('div'),av=document.createElement('span'),who=document.createElement('span'),xp=document.createElement('b');
+    const up=i<d.promote&&r.xp>0,down=!up&&d.league>0&&n>=10&&i>=Math.max(n-d.relegate,d.promote);
+    row.className='pl'+(up?' up':'')+(down?' down':'')+(r.tag===s.me.tag?' you':'');
+    av.className='av';face(av,r.avatar);
+    who.textContent=(i+1)+'. '+r.name+' @'+r.tag;xp.textContent=r.xp+' XP';
+    row.append(av,who,xp);return row;
+  }));
+}
+async function sync(){
+  if(!s.me||!s.me.tag||s.claimed!==s.me.tag)return;
+  if(!s.secret){s.secret=Array.from(crypto.getRandomValues(new Uint32Array(6)),x=>x.toString(36)).join('').padEnd(24,'0');save()}
+  const tag=s.me.tag;
+  try{
+    const r=await fetch(DB.replace('/tags','/rpc/sync_league'),{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_tag:tag,p_secret:s.secret,p_name:s.me.name,p_avatar:s.avatar||'0,0,0',p_xp:s.xp})});
+    if(!r.ok)throw 0;
+    s.table={...await r.json(),me:tag};save();$('bmsg').textContent='';board();
+  }catch(e){$('bmsg').textContent='Couldn’t update the league. Check your internet connection.'}
+}
+const parts=[['Face',['🙂','😎','🤓','🥳','🦊','🐼','🐯','🐸','🤖','👽']],['Colour',['#e3c27a','#8fd0b0','#9cc3ff','#f3a6b8','#c9b0ff','#f5f5f5']],['Extra',['','👑','🎩','🧢','🎧','⭐','🔥']]];
+function face(el,code){
+  const [f,c,x]=String(code||'0,0,0').split(',').map(Number);
+  el.textContent=parts[0][1][f]||'🙂';el.style.background=parts[1][1][c]||'#e3c27a';
+  const i=document.createElement('i');i.textContent=parts[2][1][x]||'';el.append(i);
+}
+function profile(){
+  const a=(s.avatar||'0,0,0').split(',').map(Number);
+  face($('me'),s.avatar);face($('big'),s.avatar);
+  $('pname').textContent=(s.flair?s.flair+' ':'')+s.me.name;$('ptag').textContent='@'+s.me.tag;
+  $('picks').replaceChildren(...parts.map(([label,opts],k)=>{
+    const d=document.createElement('div'),p=document.createElement('p'),g=document.createElement('div');
+    p.textContent=label;g.className='pick';
+    g.append(...opts.map((o,n)=>{
+      const b=document.createElement('button');b.textContent=k===1?'':o||'✕';if(k===1)b.style.background=o;
+      b.setAttribute('aria-label',label+' '+(n+1));b.setAttribute('aria-pressed',a[k]===n);
+      b.onclick=()=>{a[k]=n;s.avatar=a.join(',');save();profile();if(window.sync)sync()};return b;
+    }));
+    d.append(p,g);return d;
+  }));
+}
+function draw(){
+  const ready=!!(s.me&&s.me.tag);$('join').hidden=ready;$('game').hidden=!ready;if(!ready)return;
+  const lv=level(),have=flairs.slice(0,Math.min(lv-1,flairs.length));
+  const pots=Math.floor(lv/2)-s.used;
+  $('next').textContent='Level '+lv+'. '+(100-s.xp%100)+' XP to your next reward. Every level up to 13 gives a flair, and every even level gives a potion.';
+  $('flair').replaceChildren(...['',...have].map(x=>new Option(x||'None',x)));$('flair').value=s.flair;
+  $('potions').textContent=s.boost===day()?'Double XP is on for the rest of today.':'Potions: '+Math.max(0,pots);
+  $('drink').hidden=pots<1||s.boost===day();
+  const q=quests(),t=s.done[day()]||[],n=stage();
+  let streak=0,best=0,run=0,prev;
+  for(let i=s.wins[day()]?0:-1;s.wins[day(i)];i--)streak++;
+  Object.keys(s.wins).map(d=>Math.round(Date.parse(d)/864e5)).sort((a,b)=>a-b).forEach(d=>{run=d-prev===1?run+1:1;prev=d;best=Math.max(best,run)});
+  const r=Math.min(Math.floor(s.xp/300),5);
+  profile();
+  $('stats').textContent=ranks[r]+', '+s.xp+' XP, quest level '+(n+1)+' of 30';
+  $('bar').value=r==5?100:(s.xp%300)/3;
+  $('streak').textContent=streak+' day streak (best '+best+')';
+  const step=streak>=7?3:streak>=3?2:streak?1:0;
+  s.plant=s.plant||'🌻';
+  $('plant').textContent=['🌰','🌱','🌿',s.plant][step];$('plant').style.fontSize=(3+step*1.2)+'rem';
+  $('grow').textContent=step<3?'Beat the monster '+([1,3,7][step]-streak)+' more day(s) in a row to grow it.':'Fully grown. Keep your streak to keep it.';
+  const left=s.wins[day()]?0:q.filter(x=>!t.includes(x[0])).length,f=foes[Math.floor(n/5)];
+  $('foe').textContent=left?f[0]:'🏆';
+  $('fight').textContent=left?f[1]+': '+left+' hits left':'You beat the '+f[1]+'. Come back tomorrow.';
+  $('hp').max=q.length;$('hp').value=left;
+  $('list').replaceChildren(...q.map(x=>{const d=document.createElement('div');d.className='row';d.append(item(x[0],x[1],20));return d}));
+  $('side').replaceChildren(...s.habits.map((h,i)=>{
+    const d=document.createElement('div');d.className='row';
+    const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Delete '+h);
+    x.onclick=()=>{s.habits.splice(i,1);save();draw()};
+    d.append(item('side:'+h,h,10),x);return d;
+  }));
+  $('easy').hidden=!n;
+  board(best);
+}
+$('easy').onclick=()=>{s.ease+=Math.min(3,stage());save();draw()};
+$('add').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(v&&!s.habits.includes(v))s.habits.push(v);$('name').value='';save();draw()};
+function tick(){
+  if(s.end){
+    const left=Math.ceil((s.end-Date.now())/1000);
+    if(left<=0){const l=s.len;s.end=0;if(s.me&&s.me.lock==='off'&&s.me.goals.includes('focus')&&l>=10+stage())reward('focus',20);save();draw();navigator.vibrate&&navigator.vibrate(500)}
+    else{$('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('start').textContent='Stop';return}
+  }
+  $('time').textContent=(+$('mins').value||25)+':00';$('start').textContent='Start focus';
+}
+$('start').onclick=()=>{
+  if(s.end)s.end=0;else{s.len=Math.min(180,Math.max(1,Math.round(+$('mins').value)||25));s.end=Date.now()+s.len*60000}
+  save();tick();
+};
+$('mins').oninput=tick;
+const KEY='sb_publishable_AKAfoSDPR2_ZvvvmwTDDAg_JHKjT0P8';
+const DB='https://merfucozncksgzoyxxen.supabase.co/rest/v1/tags';
+async function claim(tag){
+  if(s.claimed===tag)return true;
+  $('tagmsg').textContent='Checking that tag…';
+  try{
+    const r=await fetch(DB,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({tag})});
+    if(r.ok){s.claimed=tag;save();$('tagmsg').textContent='';return true}
+    $('tagmsg').textContent=r.status===409?'@'+tag+' is already taken. Choose another.':'The tag check failed (error '+r.status+'). Try again later.';
+  }catch(e){$('tagmsg').textContent='Connect to the internet to claim your tag, then try again.'}
+  return false;
+}
+let busy;
+$('join').onsubmit=async e=>{e.preventDefault();
+  const goals=[...document.querySelectorAll('[name=goal]:checked')].map(x=>x.value),name=$('user').value.trim();
+  const tag=$('utag').value.trim().replace(/^@/,'').toLowerCase();
+  if(!goals.length||!name)return;
+  if(!/^[a-z0-9_]{3,15}$/.test(tag)){$('tagmsg').textContent='Choose a tag with 3 to 15 letters, numbers or underscores.';return}
+  if(s.friends&&s.friends[tag]){$('tagmsg').textContent='A friend on your leaderboard already has that tag. Choose another.';return}
+  if(busy)return;busy=true;const ok=await claim(tag);busy=false;
+  if(!ok){$('tagmsg').scrollIntoView({block:'center'});return}
+  s.me={name,tag,fit:$('fit').value,goals,lock:$('lockset').value};s.plant=$('kind').value;save();draw();sync();scrollTo(0,0)};
+$('edit').onclick=()=>{$('user').value=s.me.name;$('utag').value=s.me.tag?'@'+s.me.tag:'';$('fit').value=s.me.fit;$('lockset').value=s.me.lock||'some';$('kind').value=s.plant||'🌻';document.querySelectorAll('[name=goal]').forEach(x=>x.checked=s.me.goals.includes(x.value));$('join').hidden=false;$('game').hidden=true;scrollTo(0,0)};
+$('flair').onchange=e=>{s.flair=e.target.value;save();draw()};
+$('drink').onclick=()=>{s.used++;s.boost=day();save();draw()};
+function show(t){
+  ['quests','focus','rewards','board','profile'].forEach(x=>$('t-'+x).hidden=x!==t);
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  scrollTo(0,0);
+}
+$('me').onclick=()=>show('profile');$('lg').onclick=()=>{show('board');if(window.sync)sync()};$('back').onclick=()=>show('quests');$('pedit').onclick=()=>$('edit').onclick();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.tab);if(b.dataset.tab==='board')sync()});
+let lock,wake;
+async function startLock(k,label,pts){
+  const m=label.match(/(\d+) minutes/);
+  lock={k,pts,end:Date.now()+(m?+m[1]:3)*60000};
+  $('locktask').textContent=label;$('claim').hidden=true;$('quit').textContent='Bail out (lose '+pts+' XP)';$('lock').hidden=false;Android.pin();
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  lockTick();
+}
+function endLock(msg){
+  lock=null;$('lock').hidden=true;Android.unpin();if(msg)$('msg').textContent=msg;
+  if(wake){wake.release().catch(()=>{});wake=null}
+}
+function lockTick(){
+  if(!lock||lock.ready)return;
+  const left=Math.max(0,Math.ceil((lock.end-Date.now())/1000));
+  $('lockleft').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(!left){lock.ready=true;$('claim').hidden=false;$('claim').textContent=lock.k==='focus'?'Claim reward':'Take proof photo';$('quit').textContent='Close';navigator.vibrate&&navigator.vibrate(500)}
+}
+$('claim').onclick=()=>{const {k,pts}=lock;endLock();if(k==='focus')reward(k,pts);else{pending=[k,pts];$('proof').click()}};
+function forfeit(){const n=Math.min(s.xp,lock.pts);s.xp-=n;save();endLock('You bailed out early and lost '+n+' XP. You can try the quest again.');draw()}
+$('quit').onclick=()=>lock.ready?endLock():forfeit();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&lock&&!lock.ready)forfeit()});
+setInterval(lockTick,500);
+if(s.me&&(!s.me.tag||s.claimed!==s.me.tag))$('edit').onclick();
+draw();tick();setInterval(tick,500);sync();
+document.addEventListener('visibilitychange',()=>draw());
+</script>
+</body>
+</html>
