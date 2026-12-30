@@ -129,6 +129,8 @@ nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:700}
 <h2>Create your avatar</h2>
 <div id="picks"></div>
 <button id="pedit">Change my sign-up answers</button>
+<p id="who"></p><p id="cmsg" role="status"></p>
+<button id="out">Log out</button>
 </section>
 <nav><button data-tab="quests" aria-current="page">Quests</button><button data-tab="focus">Focus</button><button data-tab="rewards">Rewards</button></nav>
 <input type="file" id="proof" accept="image/*" capture="environment" hidden>
@@ -138,7 +140,7 @@ nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:700}
 const $=id=>document.getElementById(id);
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toDateString()};
 if(!window.Android)window.Android={pin(){},unpin(){},old(){return ''}};
-try{if(!localStorage.getItem('grind2')&&Android.old&&Android.old())localStorage.setItem('grind2',Android.old())}catch(e){}
+try{if(!localStorage.getItem('grindmoved')&&!localStorage.getItem('grind2')&&Android.old&&Android.old())localStorage.setItem('grind2',Android.old());localStorage.setItem('grindmoved','1')}catch(e){}
 let s={habits:[],done:{},wins:{},xp:0,end:0,len:0,ease:0,me:null,flair:'',used:0,boost:'',seen:[]};
 try{const old=JSON.parse(localStorage.getItem('grind'))||{};Object.assign(s,JSON.parse(localStorage.getItem('grind2'))||{xp:old.xp||0})}catch(e){}
 const save=()=>{try{localStorage.setItem('grind2',JSON.stringify(s))}catch(e){}};
@@ -370,6 +372,77 @@ setInterval(lockTick,500);
 if(s.me&&(!s.me.tag||s.claimed!==s.me.tag))$('edit').onclick();
 draw();tick();setInterval(tick,500);sync();
 document.addEventListener('visibilitychange',()=>draw());
+</script>
+<div id="auth" hidden style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:2rem">
+<form id="af" style="max-width:26rem;margin:auto">
+<h2>Your Grind account</h2>
+<p>Log in, or create an account, to keep your progress on every device.</p>
+<input id="em" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required style="width:100%;margin:.4rem 0">
+<input id="pw" type="password" placeholder="Password (8 or more characters)" aria-label="Password" minlength="8" required style="width:100%;margin:.4rem 0">
+<button class="go" value="in" style="width:100%;margin:.4rem 0">Log in</button>
+<button value="up" style="width:100%">Create account</button>
+<p id="amsg" role="alert"></p>
+</form>
+</div>
+<script>
+const SB=DB.split('/rest/')[0];
+let auth=null,working=false;
+try{auth=JSON.parse(localStorage.getItem('grindauth'))}catch(e){}
+const pack=()=>{const {table,end,len,...d}=s;return d};
+const keep=a=>{auth={access:a.access_token,refresh:a.refresh_token,id:a.user.id,email:a.user.email,exp:Date.now()+(a.expires_in-60)*1000};localStorage.setItem('grindauth',JSON.stringify(auth))};
+const post=(path,body)=>fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function api(path,opt={}){
+  if(Date.now()>auth.exp){
+    const r=await post('token?grant_type=refresh_token',{refresh_token:auth.refresh});
+    if(r.status===400||r.status===401){$('auth').hidden=false;$('amsg').textContent='Please log in again.'}
+    if(!r.ok)throw 0;keep(await r.json());
+  }
+  const r=await fetch(SB+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+auth.access,'Content-Type':'application/json',Prefer:'return=representation'}});
+  if(!r.ok)throw 0;return r.json();
+}
+// newer online copy wins; otherwise upload local changes
+async function cloud(){
+  if(!auth||working||lock||!$('auth').hidden)return false;
+  working=true;
+  try{
+    const [row]=await api('saves?select=data,rev&user_id=eq.'+auth.id);
+    const rev=+localStorage.getItem('grindrev')||0,now=JSON.stringify(pack());
+    if(row&&row.rev>rev){
+      localStorage.setItem('grind2',JSON.stringify(row.data));
+      localStorage.setItem('grindrev',row.rev);
+      localStorage.setItem('grindsynced',JSON.stringify({...s,...row.data,table:undefined,end:undefined,len:undefined}));
+      s={...s,...row.data};location.reload();return true;
+    }
+    if(s.me&&(!row||now!==localStorage.getItem('grindsynced'))){
+      const next=(row?row.rev:0)+1;
+      const out=await api(row?'saves?user_id=eq.'+auth.id+'&rev=eq.'+row.rev:'saves',{method:row?'PATCH':'POST',body:JSON.stringify({data:pack(),rev:next})});
+      if(!out.length)return false;
+      localStorage.setItem('grindrev',next);localStorage.setItem('grindsynced',now);
+    }
+    $('cmsg').textContent='Progress saved to your account.';return true;
+  }catch(e){$('cmsg').textContent='Not saved online yet. It will retry when you’re connected.';return false}
+  finally{working=false}
+}
+$('af').onsubmit=async e=>{
+  e.preventDefault();
+  const up=e.submitter&&e.submitter.value==='up';$('amsg').textContent='One moment…';
+  try{
+    const r=await post(up?'signup':'token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value}),a=await r.json();
+    if(!r.ok){$('amsg').textContent=a.msg||a.error_description||'That didn’t work. Check your details.';return}
+    if(!a.access_token){$('amsg').textContent='Check your email to confirm the account, then log in.';return}
+    if(localStorage.getItem('grindowner')&&localStorage.getItem('grindowner')!==a.user.id){localStorage.removeItem('grind2');keep(a);localStorage.setItem('grindowner',a.user.id);localStorage.removeItem('grindrev');location.reload();return}
+    keep(a);localStorage.setItem('grindowner',a.user.id);$('auth').hidden=true;$('pw').value='';$('amsg').textContent='';cloud();
+  }catch(e){$('amsg').textContent='Connect to the internet and try again.'}
+};
+$('out').onclick=async()=>{
+  if(!await cloud()){$('cmsg').textContent='Connect to the internet before logging out, so nothing is lost.';return}
+  ['grindauth','grind2','grindrev','grindsynced','grindowner'].forEach(k=>localStorage.removeItem(k));
+  auth=null;s.me=null;location.reload();
+};
+$('auth').hidden=!!auth;
+if(auth)$('who').textContent='Logged in as '+auth.email;
+cloud();setInterval(cloud,15000);
+document.addEventListener('visibilitychange',cloud);
 </script>
 </body>
 </html>
