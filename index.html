@@ -536,6 +536,11 @@ const art={
 '🏆':p('M7 4H3q0 7 6 7M17 4h4q0 7-6 7',0,'#f2b632')+p('M7 2h10v7a5 5 0 01-10 0zM11 13h2v5h4v4H7v-4h4z','#f2b632'),
 '🥇':medal('#f2b632',1),'🥈':medal('#c3cdd4',2),'🥉':medal('#d69662',3)};
 const names={'🌱':'Sprout','⚡':'Bolt','🔥':'Flame','🛡️':'Shield','⚔️':'Swords','🦊':'Fox','🐺':'Wolf','🦅':'Eagle','💎':'Gem','👑':'Crown','🐉':'Dragon','🌟':'Star','🌻':'','🌹':'','🌵':'','🌳':'','🌸':'','🍓':''};
+art['🐌']='<ellipse cx="12" cy="21.500" rx="11" ry="1.800" fill="#0003"/>'+p('M1 21q2-3 8-3h7q1 0 2-4 1-5 4-4t1 6q-1 6-6 5z','url(#skin)','#456b2a')+p('M19 10l-2-6M22 10l1-6',0,'#5d8a3a')+c(17,3.500,1.500,'#fff')+c(23,3.500,1.500,'#fff')+c(17,3.700,.7,k)+c(23,3.700,.7,k)+'<circle cx="9.500" cy="12" r="8.500" fill="url(#shell)" stroke="#5a2f16" stroke-width=".7"/>'+p('M9.500 12q2-1 2 1t-3 2-4-3 4-5 7 3-1 8',0,'#7a4222')+p('M3 9l2 1M7 4.500l1 2M13 5l-1 2',0,'#ffe3b8')+p('M19 16q1 1 2 0',0,k);
+const ground='<ellipse cx="12" cy="20.500" rx="10" ry="3.200" fill="url(#soil)"/>'+[[5,20],[8,22],[17,21],[19,19.500],[13,22.500]].map(a=>c(a[0],a[1],.6,'#c99a6e')).join('');
+art['🌰']=ground+p('M12 9q6 4 4.500 8.500-4.500 4-9 0Q6 13 12 9z','url(#shell)','#5a2f16')+p('M10 13q-1 2 0 4',0,'#ffe3b8')+p('M12 9q0-3 3-4',0,'#63b77a');
+art['🌱']=ground+p('M12 20q-1-5 0-9',0,'#3f8f5f')+p('M12 13C4 14 2 8 3 4c7-1 10 3 9 9z','url(#leaf)','#2f7a48')+p('M12 11c0-6 4-9 10-8 0 6-4 9-10 8z','url(#leaf)','#2f7a48')+p('M5 6l6 6M19 5l-6 5',0,'#d9f5d0');
+art['🌿']=ground+p('M12 20V4',0,'#2f7a48')+[4,9,14].map(y=>p(`M12 ${y+4}q-9 1-9-6 8-1 9 6zM12 ${y+3}q0-7 9-7 0 7-9 7z`,'url(#leaf)','#2f7a48')).join('');
 const bare=x=>x.replace(/\uFE0F/g,'');
 // accessories drawn in the same coordinates as the head (centre 12,13, radius 9)
 const at=(t,v)=>`<g transform="${t}">${v}</g>`;
@@ -567,6 +572,97 @@ function paint(root){
 paint(document.body);
 if(s.me){draw();if(window.board)board()}
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.isConnected&&paint(n)))).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="shell" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".6" stop-color="#c9783d"/><stop offset="1" stop-color="#6e3a1c"/></radialGradient>
+<linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4e58a"/><stop offset="1" stop-color="#5d8a3a"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a45"/><stop offset="1" stop-color="#4a2f1d"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6e3a1"/><stop offset="1" stop-color="#2f7a48"/></linearGradient>
+</defs></svg>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)!important}
+input:focus{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)}
+#join label:has(:checked){box-shadow:none;background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+#join [type=checkbox]{appearance:none;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line);padding:0}
+#join [type=checkbox]:checked{background:var(--acc);box-shadow:inset 0 0 0 5px var(--card)}
+.meter{background:var(--card);border-radius:2rem;padding:.8rem 1rem;box-shadow:0 2px 10px #0000001a;margin:.8rem 0;text-align:left}
+.meter b{display:block;margin-bottom:.4rem}
+progress{appearance:none;border:0;height:1.3rem;border-radius:2rem;overflow:hidden;display:block;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line);border-radius:2rem}
+progress::-webkit-progress-value{background:linear-gradient(#ffe08a,#e59a1f);border-radius:2rem;transition:width .5s}
+#hp::-webkit-progress-value{background:linear-gradient(#ff9a8a,#c8392f)}
+#foe{font-size:7rem;line-height:1.1}#plant .ic{filter:none}
+.dd{width:100%;text-align:left;display:flex;justify-content:space-between;gap:1rem;margin:.3rem 0}
+.sheet{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:30rem;max-height:75%;overflow:auto;border-radius:2rem 2rem 0 0;padding:1.2rem;display:flex;flex-direction:column;gap:.6rem;text-align:center}
+.sheet button{flex:none}
+#gift{width:100%;margin:.6rem 0;background:linear-gradient(135deg,#ffe08a,#f0a830);color:#16241d;font-weight:800}
+.badges{display:flex;justify-content:space-between;margin:.5rem 0}.badges svg{width:3rem;height:3.4rem}.badges .locked{opacity:.28}
+#lname{display:flex;align-items:center;gap:.6rem}#lname svg{width:3.5rem;height:4rem}
+</style>
+<script>
+(()=>{
+// rounded bottom-sheet menus instead of the phone's square drop-downs
+function sheet(build){
+  const o=document.createElement('div'),box=document.createElement('div');o.className='sheet';o.append(box);
+  o.onclick=e=>{if(e.target===o)o.remove()};build(box,()=>o.remove());document.body.append(o);
+}
+const menus=[...document.querySelectorAll('select')].map(sel=>{
+  const b=document.createElement('button');b.type='button';b.className='dd';sel.hidden=true;sel.after(b);
+  const show=()=>{const t=(sel.selectedOptions[0]||{}).textContent||'Choose';if(b.dataset.t!==t){b.dataset.t=t;b.textContent=t+'  ▾'}};
+  b.onclick=e=>{e.preventDefault();sheet((box,close)=>[...sel.options].forEach(op=>{
+    const x=document.createElement('button');x.type='button';x.textContent=op.textContent;if(op.selected)x.className='go';
+    x.onclick=()=>{sel.value=op.value;sel.dispatchEvent(new Event('change'));show();close()};box.append(x)}))};
+  return show;
+});
+setInterval(()=>menus.forEach(f=>f()),300);
+
+const wrap=(el,id)=>{const d=document.createElement('div');d.className='meter';const t=document.createElement('b');t.id=id;el.before(d);d.append(t,el)};
+wrap($('bar'),'lvl');wrap($('hp'),'hpl');
+const gift=document.createElement('button');gift.id='gift';$('lg').after(gift);
+const note=document.createElement('p');gift.after(note);
+
+const loot=[['Common','#8a9aa3',60],['Rare','#3f86d6',27],['Epic','#8d5bd6',10],['Legendary','#e89a1c',3]];
+const prizes=[[['xp',20],['xp',30]],[['xp',50],['pot',1]],[['xp',100],['pot',2]],[['xp',250],['pot',3]]];
+const owed=()=>!s.joined?'join':Object.keys(s.wins).find(d=>!(s.claims||{})[d]);
+gift.onclick=()=>{
+  const k=owed();if(!k)return;
+  let n=Math.random()*100,r=0;while(r<3&&n>=loot[r][2])n-=loot[r++][2];
+  if(k==='join'){r=2;s.joined=1}else s.claims={...s.claims,[k]:1};
+  const [type,amt]=k==='join'?['pot',2]:prizes[r][Math.random()<.5?0:1];
+  if(type==='xp')s.xp+=amt;else s.bonus=(s.bonus||0)+amt;
+  save();draw();if(window.sync)sync();
+  sheet((box,close)=>{
+    box.innerHTML=`<div style="font-size:5rem">${type==='xp'?'🏆':'⚡'}</div><h2 style="color:${loot[r][1]};margin:0">${loot[r][0]}</h2><p>${type==='xp'?'+'+amt+' XP potion':amt+' double XP potion'+(amt>1?'s':'')+'. Drink it from Rewards.'}</p>`;
+    const x=document.createElement('button');x.className='go';x.textContent='Collect';x.onclick=close;box.append(x);
+  });
+};
+function extras(){
+  if(!s.me||!s.me.tag)return;
+  const lv=level(),q=quests(),left=+$('hp').value;
+  $('bar').value=s.xp%100;$('lvl').textContent='Level '+lv+'  ·  '+(s.xp%100)+' / 100 XP';
+  $('hpl').textContent='Monster health  ·  '+left+' / '+q.length;
+  const k=owed();gift.hidden=!k;gift.textContent=k==='join'?'🎁 Claim your welcome reward':'🎁 Claim your day reward';
+  note.textContent=s.wins[day()]?'Day complete. Come back tomorrow and finish again for another reward.':'Finish all of today’s quests to win a mystery reward.';
+  const pots=Math.max(0,Math.floor(lv/2)+(s.bonus||0)-s.used);
+  if(s.boost!==day()){$('potions').textContent='Potions: '+pots;$('drink').hidden=pots<1}
+}
+const oldDraw=draw;draw=function(){oldDraw();extras()};
+
+const colours=['#c57b45','#aab8c2','#e8b12f','#4cc0b0','#5aa9ee','#a45fd6'];
+const badge=i=>`<svg viewBox="0 0 40 46" role="img" aria-label="League badge"><path d="M20 2l17 6v15c0 11-8 18-17 21C11 41 3 34 3 23V8z" fill="${colours[i]}" stroke="#0003" stroke-width="2"/><path d="M20 6L7 11v12c0 8 5 14 13 17z" fill="#fff" opacity=".28"/>${['<path d="M11 26l9-8 9 8" />','<path d="M11 22l9-8 9 8M11 31l9-8 9 8"/>','<path d="M20 11l3 8h8l-6 5 2 9-7-5-7 5 2-9-6-5h8z" fill="#fff"/>','<path d="M20 11l10 12-10 12-10-12z" fill="#fff"/>','<path d="M12 16h16l5 7-13 13L7 23z" fill="#fff"/>','<path d="M9 31l-1-16 7 6 5-10 5 10 7-6-1 16z" fill="#fff"/>'][i].replace('<path ','<path stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" ').replace(/fill="none" (.*)fill="#fff"/,'$1fill="#fff"')}</svg>`;
+if(window.board){
+  const row=document.createElement('div');row.className='badges';$('lname').after(row);
+  const oldBoard=board;board=function(){
+    oldBoard();const d=s.table,i=d&&d.me===s.me.tag?d.league:0;
+    $('lname').innerHTML=badge(i)+'<span>'+leagues[i]+' league</span>';
+    row.innerHTML=leagues.map((n,j)=>`<span class="${j>i?'locked':''}" title="${n}">${badge(j)}</span>`).join('');
+  };
+  board();
+}
+draw();
 })();
 </script>
 </body>
