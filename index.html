@@ -665,5 +665,12 @@ if(window.board){
 draw();
 })();
 </script>
+<style>
+/* a select's chosen option counts as :checked, which tinted these as square blocks */
+#join label:has(select){display:block;background:none!important;border:2px solid var(--acc)!important;border-radius:2rem;padding:1rem;box-shadow:none!important}
+#join label:has(select) .dd{margin:.6rem 0 0}
+#join label:has([type=checkbox]){border:2px solid transparent}
+#join label:has([type=checkbox]:checked){background:var(--card);border-color:var(--acc);box-shadow:none}
+</style>
 </body>
 </html>
