@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grind</title>
 <meta name="claude:search" content="A free habit tracker and focus timer for phones. Tick off daily habits and workouts to earn XP, climb ranks and keep a streak. Gamified self-improvement app with dark and light looks.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Fraunces:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Fraunces:wght@700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#f1f4f1;--card:#fff;--ink:#132a22;--mute:#52685f;--acc:#14573f;--on:#fff;--line:#d5ded8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1f1a;--card:#19302a;--ink:#f1f5ee;--mute:#a9bdb3;--acc:#e3c27a;--on:#16241d;--line:#2d4a40}}
@@ -47,7 +47,18 @@ nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:700}
 #t-board .row{flex-direction:column}#t-board .row>*{width:100%;flex:none}
 .pl{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;margin:.4rem 0;border:1px solid var(--line);border-radius:1rem;background:var(--card);overflow-wrap:anywhere}
 .pl b{margin-left:auto;white-space:nowrap}.pl.up{border-left:.5rem solid #2e9e5b}.pl.down{border-left:.5rem solid #d0483e}.pl.you{border:2px solid var(--acc)}
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}.ic svg{width:100%;height:100%}
+body,button,input,select{font-family:Nunito,system-ui,sans-serif}
+button,input,select{border:0;border-radius:2rem;box-shadow:0 2px 10px #0000001a}
+.card{background:none;border:0;box-shadow:none;padding:.5rem}
+.habit{border-radius:1.8rem;padding-left:1.4rem}
+.pl,#join label:has([type=checkbox]){border:0;border-radius:2rem;box-shadow:0 2px 10px #0000001a}
+#join label:has(:checked){border:0;box-shadow:inset 0 0 0 2px var(--acc)}
+nav{border:0;border-radius:2rem 2rem 0 0;box-shadow:0 -4px 20px #00000022}nav button{box-shadow:none}
+.pl.up{border-left:0;box-shadow:inset .5rem 0 #2e9e5b}.pl.down{border-left:0;box-shadow:inset .5rem 0 #d0483e}
+.pick button{border-radius:50%;height:3.5rem}
 </style>
+
 </head>
 <body>
 <main>
@@ -128,6 +139,7 @@ nav [aria-current=page]{background:var(--acc);color:var(--on);font-weight:700}
 <div class="card"><div id="big" class="av"></div><h2 id="pname"></h2><p id="ptag"></p></div>
 <h2>Create your avatar</h2>
 <div id="picks"></div>
+<button id="done" class="go" style="width:100%" hidden>Looks good, let’s start</button>
 <button id="pedit">Change my sign-up answers</button>
 <p id="who"></p><p id="cmsg" role="status"></p>
 <button id="out">Log out</button>
@@ -335,7 +347,7 @@ $('join').onsubmit=async e=>{e.preventDefault();
   if(s.friends&&s.friends[tag]){$('tagmsg').textContent='A friend on your leaderboard already has that tag. Choose another.';return}
   if(busy)return;busy=true;const ok=await claim(tag);busy=false;
   if(!ok){$('tagmsg').scrollIntoView({block:'center'});return}
-  s.me={name,tag,fit:$('fit').value,goals,lock:$('lockset').value};s.plant=$('kind').value;save();draw();sync();scrollTo(0,0)};
+  s.me={name,tag,fit:$('fit').value,goals,lock:$('lockset').value};s.plant=$('kind').value;save();draw();if(!s.avatar){s.avatar='0,0,0';save();profile();setTimeout(()=>{show('profile');$('done').hidden=false;document.querySelector('nav').hidden=true;$('pedit').hidden=$('out').hidden=true})}sync();scrollTo(0,0)};
 $('edit').onclick=()=>{$('user').value=s.me.name;$('utag').value=s.me.tag?'@'+s.me.tag:'';$('fit').value=s.me.fit;$('lockset').value=s.me.lock||'some';$('kind').value=s.plant||'🌻';document.querySelectorAll('[name=goal]').forEach(x=>x.checked=s.me.goals.includes(x.value));$('join').hidden=false;$('game').hidden=true;scrollTo(0,0)};
 $('flair').onchange=e=>{s.flair=e.target.value;save();draw()};
 $('drink').onclick=()=>{s.used++;s.boost=day();save();draw()};
@@ -344,6 +356,7 @@ function show(t){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   scrollTo(0,0);
 }
+$('done').onclick=()=>{$('done').hidden=true;document.querySelector('nav').hidden=false;$('pedit').hidden=$('out').hidden=false;show('quests')};
 $('me').onclick=()=>show('profile');$('lg').onclick=()=>{show('board');if(window.sync)sync()};$('back').onclick=()=>show('quests');$('pedit').onclick=()=>$('edit').onclick();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.tab);if(b.dataset.tab==='board')sync()});
 let lock,wake;
@@ -461,6 +474,87 @@ $('auth').hidden=!!auth;
 if(auth)$('who').textContent='Logged in as '+auth.email;
 cloud();setInterval(cloud,15000);
 document.addEventListener('visibilitychange',cloud);
+</script>
+<script>
+// Hand-drawn icon set that stands in for every emoji
+(()=>{
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const p=(d,f,s)=>`<path d="${d}" fill="${f||'none'}"${s?` stroke="${s}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`:''}/>`;
+const k='#24302b',w='#fff';
+const eyes=(y=11)=>c(9,y,1.3,k)+c(15,y,1.3,k);
+const smile=p('M8.5 15q3.5 3 7 0',0,k);
+const head=f=>c(12,13,9,f);
+const ears=(f,d='M4 11L4 2l7 5zM20 11V2l-7 5z')=>p(d,f);
+const flower=f=>p('M12 13v9M12 19q-5 0-6-4 5 0 6 4',0,'#3f8f5f')+[[12,4],[17,8],[15,13],[9,13],[7,8]].map(a=>c(a[0],a[1],3.3,f)).join('');
+const medal=(f,n)=>p('M7 2l5 8 5-8','none','#c8553d')+c(12,15,7,f)+`<text x="12" y="18.5" font-size="9" font-weight="800" text-anchor="middle" fill="${k}">${n}</text>`;
+const crown=p('M3 18L2 7l6 4 4-7 4 7 6-4-1 11z','#f2b632');
+const flame=p('M12 2c1 5 7 7 7 13a7 7 0 01-14 0c0-4 3-5 3-8 2 1 3 3 3 4 2-2 2-6 1-9z','#ef7d2d')+p('M12 13c3 3 3 7 0 7s-3-4 0-7z','#ffd166');
+const star=f=>p('M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.5 5.800 21l1.4-7L2 9.300l7-.8z',f);
+const sprout=p('M12 22V11',0,'#3f8f5f')+p('M12 13C5 14 3 9 3 6c5-1 9 2 9 7zM12 11c0-5 4-8 9-7 0 4-3 8-9 7z','#63b77a');
+const dragon=ears('#e3a33b','M6 8L3 1l8 5zM18 8l3-7-8 5z')+head('#3f9a6b')+eyes(10)+p('M7 15h10l-2 3-2-2-1 2-1-2-2 2z',w);
+const fox=ears('#e8702a')+head('#e8702a')+p('M4 14q8 2 8 7 0-5 8-7-1 8-8 8t-8-8z',w)+eyes()+c(12,17,1.6,k);
+const art={
+'🙂':head('#ffd166')+eyes()+smile,
+'😎':head('#ffd166')+p('M5 9h14M6 9q0 5 3.5 4T12 9q0 3 2.500 4T18 9',k,k)+smile,
+'🤓':head('#ffd166')+eyes()+c(9,11,3,'none').replace('/>',` stroke="${k}"/>`)+c(15,11,3,'none').replace('/>',` stroke="${k}"/>`)+p('M9 16h6v2H9z',w,k),
+'🥳':head('#ffd166')+p('M8 6l8-5-1 8z','#8d6bd6')+eyes(12)+c(12,17,2.500,k),
+'🦊':fox,
+'🐼':c(5,6,4,k)+c(19,6,4,k)+head(w)+c(8.500,11,3,k)+c(15.500,11,3,k)+c(9,11,1,w)+c(15,11,1,w)+c(12,16,1.6,k),
+'🐯':ears('#e89a2a')+head('#f4a93a')+p('M12 5v4M4 13h3M20 13h-3',0,k)+eyes()+smile,
+'🐸':c(7,6,4,'#6cbf5a')+c(17,6,4,'#6cbf5a')+head('#6cbf5a')+c(7,6,1.6,k)+c(17,6,1.6,k)+p('M6 14q6 6 12 0',0,k),
+'🤖':p('M12 6V2',0,k)+c(12,2,1.6,'#c8553d')+'<rect x="3" y="6" width="18" height="15" rx="5" fill="#a9bcc9"/>'+eyes(12)+p('M8 17h8',0,k),
+'👽':p('M12 2C5 2 2 7 4 12s6 10 8 10 6-5 8-10-1-10-8-10z','#9bd6a5')+p('M6 9q5 0 5 5-5 0-5-5zM18 9q-5 0-5 5 5 0 5-5z',k),
+'🐌':p('M2 20h17q3 0 2-8','none','#8ab85a')+c(10,13,7,'#c9894a')+c(10,13,3,'#e8b77a')+c(21,10,1.3,k),
+'🦥':head('#a98868')+c(12,14,6.500,'#ecdcc3')+p('M6 11l5 1M18 11l-5 1',0,'#5d4432')+eyes(12.500)+p('M10 17q2 1 4 0',0,k),
+'👻':p('M4 22V11a8 8 0 0116 0v11l-3-2-2.500 2-2.500-2-2.500 2L7 20z','#cfd8ff')+eyes()+c(12,15,1.6,k),
+'🧟':head('#9db87a')+p('M4 8l4-4 3 3 4-4 5 5',0,k)+c(9,12,2.200,w)+c(9,12,1,k)+c(15,12,1,k)+p('M8 17l2-1 2 1 2-1 2 1',0,k),
+'👹':ears('#f3e3b5','M7 7L4 1l7 5zM17 7l3-6-7 5z')+head('#d9584a')+p('M6 9l4 2M18 9l-4 2',0,k)+eyes(12.500)+p('M8 16h8l-1.500 3-1-2h-3l-1 2z',w),
+'🐉':dragon,
+'🌱':sprout,'⚡':p('M14 1L4 14h7l-1 9 10-13h-7z','#f2b632'),'🔥':flame,
+'🛡️':p('M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5z','#4f7fc4')+p('M8 12l3 3 5-6',0,w),
+'⚔️':p('M4 4l13 13M20 4L7 17',0,'#8fa3ad')+p('M14 20l6-6M10 20l-6-6',0,'#c9894a'),
+'🐺':ears('#7d8b96')+head('#8b99a4')+p('M6 15l6 7 6-7-6-3z','#e6eaed')+eyes()+c(12,17,1.6,k),
+'🦅':head('#7a5236')+c(12,10,6.500,w)+eyes(9)+p('M9 12h6q1 6-3 7 1-3-3-7z','#f2b632'),
+'💎':p('M6 3h12l4 6-10 13L2 9z','#56c2d6')+p('M2 9h20M9 9l3 13 3-13-3-6z',0,w),
+'👑':crown,'🌟':star('#f2b632')+c(12,12,2,w),'⭐':star('#f2b632'),
+'🎩':p('M6 3h12v14H6z',k)+p('M2 19h20',0,k)+p('M6 13h12v3H6z','#c8553d'),
+'🧢':p('M3 17a9 9 0 0118 0z','#4f7fc4')+p('M12 17h11v3H12z','#35598f'),
+'🎧':p('M4 15v-2a8 8 0 0116 0v2',0,'#8d6bd6')+'<rect x="2" y="13" width="6" height="9" rx="3" fill="#8d6bd6"/><rect x="16" y="13" width="6" height="9" rx="3" fill="#8d6bd6"/>',
+'🌰':p('M2 21q10-5 20 0z','#8a623f')+p('M12 8q6 4 4 9t-8 0q-2-5 4-9z','#c9894a'),
+'🌿':p('M12 22V3',0,'#3f8f5f')+[5,10,15].map(y=>p(`M12 ${y+4}q-8 0-8-6 7 0 8 6zM12 ${y+2}q0-6 8-6 0 6-8 6z`,'#63b77a')).join(''),
+'🌻':flower('#f2b632')+c(12,9,3,'#6b4427'),
+'🌹':p('M12 12v10M12 18q5 0 6-4-5 0-6 4',0,'#3f8f5f')+c(12,8,6.500,'#d1495b')+p('M9 8q3-4 6 0-1 4-4 2',0,'#8f2234'),
+'🌵':p('M12 21V5M6 9v4q0 2 6 2M18 7v3q0 2-6 2','none','#4c9a6a').replace('1.8','4')+p('M7 21h10l-1 2H8z','#c8754a'),
+'🌳':p('M12 22v-9',0,'#8a623f')+c(12,8,7,'#4c9a6a')+c(7,11,4,'#63b77a')+c(17,11,4,'#3f8f5f'),
+'🌸':flower('#f3a6b8')+c(12,9,2.500,'#f2b632'),
+'🍓':p('M4 8q8-4 16 0 0 9-8 15Q4 17 4 8z','#d1495b')+p('M7 6l5-4 5 4-5 2z','#4c9a6a')+c(9,12,.8,w)+c(15,12,.8,w)+c(12,16,.8,w),
+'📷':'<rect x="2" y="6" width="20" height="15" rx="5" fill="#8fa3ad"/>'+p('M8 6l2-3h4l2 3','#8fa3ad')+c(12,13.500,4.500,w)+c(12,13.500,2.500,k),
+'⏱️':c(12,13,9,'#e3c27a')+c(12,13,6.500,w)+p('M12 13V9M10 2h4',0,k),
+'🔒':p('M7 11V8a5 5 0 0110 0v3',0,'#8fa3ad')+'<rect x="4" y="10" width="16" height="12" rx="5" fill="#e3c27a"/>'+c(12,16,2,k),
+'🏆':p('M7 4H3q0 7 6 7M17 4h4q0 7-6 7',0,'#f2b632')+p('M7 2h10v7a5 5 0 01-10 0zM11 13h2v5h4v4H7v-4h4z','#f2b632'),
+'🥇':medal('#f2b632',1),'🥈':medal('#c3cdd4',2),'🥉':medal('#d69662',3)};
+const names={'🌱':'Sprout','⚡':'Bolt','🔥':'Flame','🛡️':'Shield','⚔️':'Swords','🦊':'Fox','🐺':'Wolf','🦅':'Eagle','💎':'Gem','👑':'Crown','🐉':'Dragon','🌟':'Star','🌻':'','🌹':'','🌵':'','🌳':'','🌸':'','🍓':''};
+const bare=x=>x.replace(/\uFE0F/g,'');
+const map=Object.fromEntries(Object.entries(art).map(([e,v])=>[bare(e),v]));
+const re=new RegExp('('+Object.keys(map).join('|')+')\\uFE0F?','gu');
+function paint(root){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=root.nodeType===3?[root]:[];
+  while(walk.nextNode())list.push(walk.currentNode);
+  for(const t of list){
+    const par=t.parentElement;
+    if(!par||par.closest('script,style,svg,textarea')||!t.data.match(re))continue;
+    if(par.tagName==='OPTION'){const n=t.data.replace(re,(m,e)=>{const key=Object.keys(names).find(x=>bare(x)===e);return names[key]||''}).trim();if(n)t.data=n;continue}
+    const box=document.createDocumentFragment();
+    t.data.split(re).forEach((part,i)=>{
+      if(i%2){const s=document.createElement('span');s.className='ic';s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${map[part]}</svg>`;box.append(s)}
+      else if(part)box.append(part);
+    });
+    t.replaceWith(box);
+  }
+}
+paint(document.body);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.isConnected&&paint(n)))).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
