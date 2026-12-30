@@ -57,6 +57,7 @@ button,input,select{border:0;border-radius:2rem;box-shadow:0 2px 10px #0000001a}
 nav{border:0;border-radius:2rem 2rem 0 0;box-shadow:0 -4px 20px #00000022}nav button{box-shadow:none}
 .pl.up{border-left:0;box-shadow:inset .5rem 0 #2e9e5b}.pl.down{border-left:0;box-shadow:inset .5rem 0 #d0483e}
 .pick button{border-radius:50%;height:3.5rem}
+.av>svg{width:92%;height:92%}.ic svg,.av>svg{filter:drop-shadow(0 1px 1px #0005);overflow:visible}
 </style>
 
 </head>
@@ -258,6 +259,7 @@ async function sync(){
 const parts=[['Face',['🙂','😎','🤓','🥳','🦊','🐼','🐯','🐸','🤖','👽']],['Colour',['#e3c27a','#8fd0b0','#9cc3ff','#f3a6b8','#c9b0ff','#f5f5f5']],['Extra',['','👑','🎩','🧢','🎧','⭐','🔥']]];
 function face(el,code){
   const [f,c,x]=String(code||'0,0,0').split(',').map(Number);
+  if(window.avatar){el.innerHTML=window.avatar(parts[0][1][f]||'🙂',parts[2][1][x]);el.style.background=parts[1][1][c]||'#e3c27a';return}
   el.textContent=parts[0][1][f]||'🙂';el.style.background=parts[1][1][c]||'#e3c27a';
   const i=document.createElement('i');i.textContent=parts[2][1][x]||'';el.append(i);
 }
@@ -478,12 +480,12 @@ document.addEventListener('visibilitychange',cloud);
 <script>
 // Hand-drawn icon set that stands in for every emoji
 (()=>{
-const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`+(r>=3&&f!=='none'?`<path d="M${x-r} ${y}a${r} ${r} 0 00${2*r} 0q${-r} ${r*1.100} ${-2*r} 0z" fill="#000" opacity=".12"/><ellipse cx="${x-r*.38}" cy="${y-r*.5}" rx="${r*.28}" ry="${r*.17}" fill="#fff" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#24302b" stroke-opacity=".35" stroke-width=".6"/>`:'');
 const p=(d,f,s)=>`<path d="${d}" fill="${f||'none'}"${s?` stroke="${s}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`:''}/>`;
 const k='#24302b',w='#fff';
 const eyes=(y=11)=>c(9,y,1.3,k)+c(15,y,1.3,k);
 const smile=p('M8.5 15q3.5 3 7 0',0,k);
-const head=f=>c(12,13,9,f);
+const head=f=>c(12,13,9,f)+c(6.500,15,1.300,'#ff6f6155')+c(17.500,15,1.300,'#ff6f6155');
 const ears=(f,d='M4 11L4 2l7 5zM20 11V2l-7 5z')=>p(d,f);
 const flower=f=>p('M12 13v9M12 19q-5 0-6-4 5 0 6 4',0,'#3f8f5f')+[[12,4],[17,8],[15,13],[9,13],[7,8]].map(a=>c(a[0],a[1],3.3,f)).join('');
 const medal=(f,n)=>p('M7 2l5 8 5-8','none','#c8553d')+c(12,15,7,f)+`<text x="12" y="18.5" font-size="9" font-weight="800" text-anchor="middle" fill="${k}">${n}</text>`;
@@ -535,6 +537,16 @@ const art={
 '🥇':medal('#f2b632',1),'🥈':medal('#c3cdd4',2),'🥉':medal('#d69662',3)};
 const names={'🌱':'Sprout','⚡':'Bolt','🔥':'Flame','🛡️':'Shield','⚔️':'Swords','🦊':'Fox','🐺':'Wolf','🦅':'Eagle','💎':'Gem','👑':'Crown','🐉':'Dragon','🌟':'Star','🌻':'','🌹':'','🌵':'','🌳':'','🌸':'','🍓':''};
 const bare=x=>x.replace(/\uFE0F/g,'');
+// accessories drawn in the same coordinates as the head (centre 12,13, radius 9)
+const at=(t,v)=>`<g transform="${t}">${v}</g>`;
+const gear={
+'👑':at('translate(4.8,-4.6) scale(.6)',crown+p('M4 15h16',0,'#b8801f')+c(12,11,1.6,'#d1495b')),
+'🎩':at('translate(2.4,-8.6) scale(.8)',art['🎩']),
+'🧢':p('M3.500 9C4 1 20 1 20.500 9q-8.500-3-17 0z','#4f7fc4')+p('M15 6.800q7-.5 9 3.200-5-1.500-9-.8z','#35598f')+c(12,3,1,'#35598f'),
+'🎧':p('M3 13C3-1 21-1 21 13',0,'#6e4fb8')+[1,18.500].map(x=>`<rect x="${x}" y="10" width="4.500" height="8" rx="2.200" fill="#8d6bd6" stroke="#4a3585" stroke-width=".6"/>`).join(''),
+'⭐':at('translate(13.5,1.5) scale(.38)',art['⭐']),
+'🔥':at('translate(6,-6) scale(.5)',flame)};
+window.avatar=(f,x)=>`<svg viewBox="-3 -7 30 30" aria-hidden="true">${art[f]}${f==='🐸'&&'👑🎩🧢'.includes(x||' ')?at('translate(0,-2.5)',gear[x]):gear[x]||''}</svg>`;
 const map=Object.fromEntries(Object.entries(art).map(([e,v])=>[bare(e),v]));
 const re=new RegExp('('+Object.keys(map).join('|')+')\\uFE0F?','gu');
 function paint(root){
@@ -553,6 +565,7 @@ function paint(root){
   }
 }
 paint(document.body);
+if(s.me){draw();if(window.board)board()}
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.isConnected&&paint(n)))).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
